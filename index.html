@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CertiGen - Auto Bulk Certificate Generator</title>
+    <meta name="description" content="Design placement zones, parse bulk CSV records, and generate premium-quality certificates instantly.">
+    
+    <!-- CSS File -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <i data-lucide="award"></i>
+            <span>CertiGen</span>
+        </div>
+        <div class="header-info">
+            <button class="btn-secondary header-nav-btn" id="btn-open-procurement" type="button">
+                <i data-lucide="clipboard-list"></i> Procurement
+            </button>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Status: Ready</span>
+        </div>
+    </header>
+
+    <!-- Wizard Stepper Navigation -->
+    <div class="wizard-container">
+        <div class="wizard-stepper">
+            <div class="step-node active" id="step-node-1">
+                <div class="step-circle"><i data-lucide="combine" style="width: 16px; height: 16px;"></i></div>
+                <div class="step-label">1. Clean & Integrate Data</div>
+            </div>
+            <div class="step-line" id="step-line-1"></div>
+            <div class="step-node" id="step-node-2">
+                <div class="step-circle"><i data-lucide="award" style="width: 16px; height: 16px;"></i></div>
+                <div class="step-label">2. Design & Generate</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 1 Screen (Data Cleaning) -->
+    <div id="step-1-screen" class="app-container">
+        
+        <!-- Left Side: Uploads & Actions -->
+        <aside class="sidebar">
+            <div class="glass-card">
+                <h2 class="card-title">
+                    <i data-lucide="file-up"></i> Upload Forms
+                </h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: -0.5rem; line-height: 1.3;">
+                    Upload attendance, evaluation, or both CSV files to clean, merge, and analyze participant records.
+                </p>
+
+                <!-- Attendance Dropzone -->
+                <div class="control-group">
+                    <label>Attendance Form (CSV)</label>
+                    <div class="dropzone" id="clean-attendance-dropzone">
+                        <i data-lucide="clipboard-check"></i>
+                        <p>Drag Attendance CSV</p>
+                        <span>Contains attendee names & emails</span>
+                        <input type="file" id="clean-attendance-input" accept=".csv" style="display: none;">
+                        <div id="clean-attendance-badge" class="file-info-badge hidden">
+                            <i data-lucide="check-circle-2"></i> <span id="clean-attendance-filename">attendance.csv</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluation Dropzone -->
+                <div class="control-group">
+                    <label>Evaluation Form (CSV)</label>
+                    <div class="dropzone" id="clean-evaluation-dropzone">
+                        <i data-lucide="message-square-heart"></i>
+                        <p>Drag Evaluation CSV</p>
+                        <span>Contains feedback & name reviews</span>
+                        <input type="file" id="clean-evaluation-input" accept=".csv" style="display: none;">
+                        <div id="clean-evaluation-badge" class="file-info-badge hidden">
+                            <i data-lucide="check-circle-2"></i> <span id="clean-evaluation-filename">evaluation.csv</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Demo Cleaner Button -->
+                <div style="text-align: center; margin-top: 0.5rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+                    <button type="button" class="btn-secondary" id="btn-load-clean-demo" style="width: 100%; font-size: 0.85rem; padding: 0.5rem 0.75rem;">
+                        <i data-lucide="sparkles" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 0.25rem;"></i> Load Demo Cleaner CSVs
+                    </button>
+                </div>
+            </div>
+
+        
+
+            <!-- Cleaning Actions Panel -->
+            <div class="glass-card hidden" id="cleaner-actions-card">
+                <h2 class="card-title">
+                    <i data-lucide="settings"></i> Actions
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <button class="btn-secondary" id="btn-download-cleaned-csv" type="button">
+                        <i data-lucide="download"></i> Download Cleaned CSV
+                    </button>
+                    <button class="btn-primary" id="btn-proceed-to-designer" type="button" style="background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);">
+                        <i data-lucide="arrow-right-circle"></i> Port & Go to Step 2
+                    </button>
+                </div>
+            </div>
+
+            <!-- Existing File Organizer -->
+            <div class="glass-card" id="organizer-panel">
+                <h2 class="card-title">
+                    <i data-lucide="folder-sync"></i> Rename & Organize
+                </h2>
+
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: -0.5rem; line-height: 1.35;">
+                    Upload an existing certificate folder and a CSV list. Files are paired in folder order and renamed from the selected CSV column.
+                </p>
+
+                <div class="control-group">
+                    <label>Certificate Folder</label>
+                    <div class="dropzone" id="organizer-folder-dropzone">
+                        <i data-lucide="folder-input"></i>
+                        <p>Select Certificate Folder</p>
+                        <span>PDF, PNG, JPG, or JPEG files</span>
+                        <input type="file" id="organizer-folder-input" webkitdirectory directory multiple style="display: none;">
+                        <div id="organizer-folder-badge" class="file-info-badge hidden">
+                            <i data-lucide="check-circle-2"></i> <span id="organizer-folder-filename">0 files selected</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Rename List (CSV)</label>
+                    <div class="dropzone" id="organizer-csv-dropzone">
+                        <i data-lucide="file-spreadsheet"></i>
+                        <p>Upload CSV Name List</p>
+                        <span>Use the exact certificate names you want</span>
+                        <input type="file" id="organizer-csv-input" accept=".csv" style="display: none;">
+                        <div id="organizer-csv-badge" class="file-info-badge hidden">
+                            <i data-lucide="check-circle-2"></i> <span id="organizer-csv-filename">names.csv</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Name Column</label>
+                    <select id="organizer-name-column" class="custom-select" title="Choose the CSV column containing the target certificate filenames">
+                        <option value="">Upload CSV first</option>
+                    </select>
+                </div>
+
+                <div class="table-container scrollable-table" style="max-height: 220px;">
+                    <table class="preview-table">
+                        <thead>
+                            <tr>
+                                <th>Original</th>
+                                <th>New Name</th>
+                            </tr>
+                        </thead>
+                        <tbody id="organizer-preview-body">
+                            <tr>
+                                <td colspan="2" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                                    Upload a certificate folder and CSV list to preview renamed files.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <button class="btn-primary" id="btn-download-organized-zip" type="button">
+                    <i data-lucide="folder-down"></i> Download Organized ZIP
+                </button>
+            </div>
+        </aside>
+
+        <!-- Right Side: Data Dashboard -->
+        <main class="workspace">
+            
+            <!-- Dashboard Empty State -->
+            <div class="glass-card" id="cleaner-empty-state" style="padding: 4rem 2rem; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem;">
+                <i data-lucide="combine" style="font-size: 4rem; width: 60px; height: 60px; opacity: 0.25;"></i>
+                <h3>Data Audit Dashboard</h3>
+                <p style="color: var(--text-muted); max-width: 500px;">
+                    Upload an Attendance form, Evaluation form, or both in the sidebar. The cleaner engine will clean records, merge when both are available, deduplicate list errors, and show demographic statistics here.
+                </p>
+            </div>
+
+            <!-- Dashboard Content (Hidden initially) -->
+            <div id="cleaner-dashboard" class="hidden" style="display: flex; flex-direction: column; gap: 1.5rem; width: 100%;">
+                
+                <!-- Stat Cards Grid -->
+                <div class="dashboard-stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>Unique Participants</span>
+                            <i data-lucide="users" style="color: var(--primary);"></i>
+                        </div>
+                        <div class="stat-value" id="stat-total-unique">0</div>
+                        <div class="stat-subtext">Total unique names & emails merged</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>Completed Both Forms</span>
+                            <i data-lucide="check-check" style="color: var(--success);"></i>
+                        </div>
+                        <div class="stat-value" id="stat-completed-both">0</div>
+                        <div class="stat-subtext" id="stat-completed-percent">0% of total list</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>Duplicates Found</span>
+                            <i data-lucide="copy" style="color: var(--warning);"></i>
+                        </div>
+                        <div class="stat-value" id="stat-total-duplicates">0</div>
+                        <div class="stat-subtext">Name, email, or mobile conflicts</div>
+                    </div>
+                </div>
+
+                <!-- Demographic & Audits Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;" id="cleaner-details-grid">
+                    
+                    <!-- Gender Demographics -->
+                    <div class="glass-card" style="margin: 0; min-height: 250px;">
+                        <h3 class="card-title" style="font-size: 1.1rem;"><i data-lucide="smile"></i> Gender Demographics</h3>
+                        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 0.5rem;" id="gender-dashboard-content">
+                            <!-- Male Stat -->
+                            <div class="demographic-row">
+                                <div class="demo-label">
+                                    <span>Male</span>
+                                    <span id="male-percent-lbl">0% (0)</span>
+                                </div>
+                                <div class="demo-bar-track">
+                                    <div id="male-bar-fill" class="demo-bar-fill male" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                            <!-- Female Stat -->
+                            <div class="demographic-row">
+                                <div class="demo-label">
+                                    <span>Female</span>
+                                    <span id="female-percent-lbl">0% (0)</span>
+                                </div>
+                                <div class="demo-bar-track">
+                                    <div id="female-bar-fill" class="demo-bar-fill female" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                            <!-- Unspecified -->
+                            <div class="demographic-row" id="unspecified-demographic-row">
+                                <div class="demo-label">
+                                    <span>Not Specified</span>
+                                    <span id="unspecified-percent-lbl">0% (0)</span>
+                                </div>
+                                <div class="demo-bar-track">
+                                    <div id="unspecified-bar-fill" class="demo-bar-fill" style="width: 0%; background: var(--border-color);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Audit State Checklist Summary -->
+                    <div class="glass-card" style="margin: 0; min-height: 250px;">
+                        <h3 class="card-title" style="font-size: 1.1rem;"><i data-lucide="shield-alert"></i> Completion Audit</h3>
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                                <span style="color: var(--text-muted);">Attendance only (Missing Eval):</span>
+                                <span style="font-weight: 700; color: var(--warning);" id="audit-attendance-only-count">0</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                                <span style="color: var(--text-muted);">Evaluation only (Missing Attendance):</span>
+                                <span style="font-weight: 700; color: var(--secondary);" id="audit-evaluation-only-count">0</span>
+                            </div>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-top: 0.25rem;">
+                                <i data-lucide="info" style="width: 12px; height: 12px; display: inline; vertical-align: middle;"></i> Note: When both files are uploaded, participants found in both forms are marked as completed. The designer accepts all unique entries from any uploaded file.
+                            </p>
+                        </div>
+                </div>
+            </div>
+
+            <!-- Sector Reports & Special Social Groups Grid -->
+            <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;" id="cleaner-reports-grid">
+                
+                <!-- New Required Data Table Card -->
+                <div class="glass-card" style="margin: 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.75rem;">
+                        <h3 class="card-title" style="font-size: 1.1rem; border: none; padding: 0; margin: 0;">
+                            <i data-lucide="file-spreadsheet"></i> Participant Data Export Table
+                        </h3>
+                        <button class="btn-secondary" id="btn-download-required-data" type="button">
+                            <i data-lucide="download"></i> Download CSV
+                        </button>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: -0.5rem; margin-bottom: 1.25rem;">
+                        Comprehensive participant data including course info, demographics, contact details, and more.
+                    </p>
+                    <div class="table-container scrollable-table">
+                        <table class="preview-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Course Attended</th>
+                                    <th>Last Name</th>
+                                    <th>First Name</th>
+                                    <th>Middle Name</th>
+                                    <th>Age</th>
+                                    <th>Sex/Gender</th>
+                                    <th>Mobile Number</th>
+                                    <th>Email Address</th>
+                                    <th>Region</th>
+                                    <th>Congressional District</th>
+                                    <th>City/Municipality</th>
+                                    <th>Category</th>
+                                    <th>Agency/Org</th>
+                                    <th>Position Designation</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+                            <tbody id="required-data-table-body">
+                                <tr>
+                                    <td colspan="16" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                        Upload attendance, evaluation, or both CSV files to preview data.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Foot Traffic Data Table Card -->
+                <div class="glass-card" style="margin: 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.75rem;">
+                        <h3 class="card-title" style="font-size: 1.1rem; border: none; padding: 0; margin: 0;">
+                            <i data-lucide="users"></i> Foot Traffic Data Table
+                        </h3>
+                        <button class="btn-secondary" id="btn-download-foot-traffic" type="button">
+                            <i data-lucide="download"></i> Download CSV
+                        </button>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: -0.5rem; margin-bottom: 1.25rem;">
+                        Foot traffic data including visitor details, sectors, services, and more.
+                    </p>
+                    <div class="table-container scrollable-table">
+                        <table class="preview-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Sex</th>
+                                    <th>Age</th>
+                                    <th>City/Municipality</th>
+                                    <th>Barangay</th>
+                                    <th>Center</th>
+                                    <th>Student</th>
+                                    <th>Gov't Workforce</th>
+                                    <th>PWD</th>
+                                    <th>LGBTQ</th>
+                                    <th>Sr. Citizens</th>
+                                    <th>OSY</th>
+                                    <th>Indigent</th>
+                                    <th>Others</th>
+                                    <th>Service Availed</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="foot-traffic-table-body">
+                                <tr>
+                                    <td colspan="17" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                        Upload attendance and evaluation CSV files to preview foot traffic data.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Special Sector Groups Card -->
+                <div class="glass-card" style="margin: 0;">
+                    <h3 class="card-title" style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;"><i data-lucide="users-2"></i> Special Sector Groups</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: -0.5rem; margin-bottom: 1.25rem;">
+                        Identified vulnerable and social groups from the uploaded forms.
+                    </p>
+                    <div class="special-sectors-grid">
+                        <!-- PWD Card -->
+                        <div class="sector-card" id="card-sector-pwd">
+                            <div class="sector-card-header">
+                                <span>PWD</span>
+                                <i data-lucide="accessibility"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-pwd-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-pwd-m">0</strong></span>
+                                <span>Female: <strong id="sector-pwd-f">0</strong></span>
+                            </div>
+                        </div>
+                        <!-- Out of School Youth Card -->
+                        <div class="sector-card" id="card-sector-osy">
+                            <div class="sector-card-header">
+                                <span>Out of School Youth</span>
+                                <i data-lucide="baby"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-osy-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-osy-m">0</strong></span>
+                                <span>Female: <strong id="sector-osy-f">0</strong></span>
+                            </div>
+                        </div>
+                        <!-- Students Card -->
+                        <div class="sector-card" id="card-sector-students">
+                            <div class="sector-card-header">
+                                <span>Students</span>
+                                <i data-lucide="graduation-cap"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-students-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-students-m">0</strong></span>
+                                <span>Female: <strong id="sector-students-f">0</strong></span>
+                            </div>
+                        </div>
+                        <!-- Indigenous People Card -->
+                        <div class="sector-card" id="card-sector-ip">
+                            <div class="sector-card-header">
+                                <span>Indigenous People</span>
+                                <i data-lucide="sprout"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-ip-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-ip-m">0</strong></span>
+                                <span>Female: <strong id="sector-ip-f">0</strong></span>
+                            </div>
+                        </div>
+                        <!-- Teachers / Educators Card -->
+                        <div class="sector-card" id="card-sector-teacher">
+                            <div class="sector-card-header">
+                                <span>Teachers / Educators</span>
+                                <i data-lucide="school"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-teacher-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-teacher-m">0</strong></span>
+                                <span>Female: <strong id="sector-teacher-f">0</strong></span>
+                            </div>
+                        </div>
+                        <!-- Senior Citizen Card -->
+                        <div class="sector-card" id="card-sector-senior">
+                            <div class="sector-card-header">
+                                <span>Senior Citizen</span>
+                                <i data-lucide="hourglass"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-senior-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-senior-m">0</strong></span>
+                                <span>Female: <strong id="sector-senior-f">0</strong></span>
+                            </div>
+                        </div>
+                        <!-- LGBT Card -->
+                        <div class="sector-card" id="card-sector-lgbt">
+                            <div class="sector-card-header">
+                                <span>LGBT</span>
+                                <i data-lucide="rainbow"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-lgbt-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-lgbt-m">0</strong></span>
+                                <span>Female: <strong id="sector-lgbt-f">0</strong></span>
+                            </div>
+                        </div>
+                        <!-- Others Card -->
+                        <div class="sector-card" id="card-sector-others">
+                            <div class="sector-card-header">
+                                <span>Others</span>
+                                <i data-lucide="help-circle"></i>
+                            </div>
+                            <div class="sector-card-value" id="sector-others-val">0</div>
+                            <div class="sector-card-breakdown">
+                                <span>Male: <strong id="sector-others-m">0</strong></span>
+                                <span>Female: <strong id="sector-others-f">0</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sector Category & Sex Disaggregation Card -->
+                <div class="glass-card" style="margin: 0;">
+                    <h3 class="card-title" style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;"><i data-lucide="bar-chart-3"></i> Beneficiary & Sector Category Report</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: -0.5rem; margin-bottom: 1.25rem;">
+                        Sex disaggregated classification count across government agency type, local government unit, state universities/colleges, and others.
+                    </p>
+                    <div class="table-container">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="2">Sector Category</th>
+                                    <th>Gender</th>
+                                    <th style="text-align: center;">Count</th>
+                                    <th>Gender</th>
+                                    <th style="text-align: center;">Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td rowspan="4" style="font-weight: 700; vertical-align: middle; background: rgba(255,255,255,0.01); text-align: center; border-right: 1px solid var(--border-color);">Sector Category</td>
+                                    <td style="font-weight: 600;">NGA</td>
+                                    <td>Male</td>
+                                    <td id="rep-nga-male" style="text-align: center; font-weight: 600;">0</td>
+                                    <td>Female</td>
+                                    <td id="rep-nga-female" style="text-align: center; font-weight: 600;">0</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: 600;">LGU</td>
+                                    <td>Male</td>
+                                    <td id="rep-lgu-male" style="text-align: center; font-weight: 600;">0</td>
+                                    <td>Female</td>
+                                    <td id="rep-lgu-female" style="text-align: center; font-weight: 600;">0</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: 600;">SUC</td>
+                                    <td>Male</td>
+                                    <td id="rep-suc-male" style="text-align: center; font-weight: 600;">0</td>
+                                    <td>Female</td>
+                                    <td id="rep-suc-female" style="text-align: center; font-weight: 600;">0</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: 600;">Others (Specify)</td>
+                                    <td>Male</td>
+                                    <td id="rep-others-male" style="text-align: center; font-weight: 600;">0</td>
+                                    <td>Female</td>
+                                    <td id="rep-others-female" style="text-align: center; font-weight: 600;">0</td>
+                                </tr>
+                                <tr style="border-top: 2px solid var(--border-color); background: #f8fafc;">
+                                    <td class="issued-cert-total-label" colspan="2">
+                                        Total # of Issued Certificates:<br>
+                                        <span>(with submitted Evaluation Form/Output)</span>
+                                    </td>
+                                    <td class="issued-cert-metric" colspan="2">
+                                        <span class="metric-label">Total</span>
+                                        <span class="metric-value" id="rep-certs-total">0</span>
+                                    </td>
+                                    <td class="issued-cert-metric">
+                                        <span class="metric-label">Male</span>
+                                        <span class="metric-value" id="rep-certs-male">0</span>
+                                    </td>
+                                    <td class="issued-cert-metric">
+                                        <span class="metric-label">Female</span>
+                                        <span class="metric-value" id="rep-certs-female">0</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Participant List Preview Card -->
+                <div class="glass-card" style="margin: 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.75rem;">
+                        <h3 class="card-title" style="font-size: 1.1rem; border: none; padding: 0; margin: 0;">
+                            <i data-lucide="list"></i> Participant Lists Preview
+                        </h3>
+                        <div style="display: flex; gap: 0.75rem; align-items: center;">
+                            <!-- Tabs -->
+                            <div class="preview-tabs">
+                                <button type="button" class="tab-btn active" id="tab-btn-unique">
+                                    Unique List (<span id="tab-count-unique">0</span>)
+                                </button>
+                                <button type="button" class="tab-btn" id="tab-btn-completed">
+                                    Completed Both (<span id="tab-count-completed">0</span>)
+                                </button>
+                            </div>
+                            <!-- Download Button -->
+                            <button class="btn-secondary" id="btn-download-preview-list" type="button">
+                                <i data-lucide="download"></i> Download CSV
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container scrollable-table">
+                        <table class="preview-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Gender</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="preview-table-body">
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                        Upload attendance, evaluation, or both CSV files to preview results.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Duplicates Log Card -->
+                <div class="glass-card" style="margin: 0;">
+                    <h3 class="card-title" style="font-size: 1.1rem;"><i data-lucide="copy-check"></i> Duplicate Audit Logs</h3>
+                    <div id="duplicate-logs-list" class="duplicate-list-container">
+                        <div style="color: var(--text-muted); font-size: 0.9rem; padding: 1rem; text-align: center;">No duplicate names, emails, or mobile numbers found.</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Step 2 Screen (Certificate Designer) -->
+    <div id="step-2-screen" class="hidden">
+    <!-- Main Container -->
+    <div class="app-container">
+        
+        <!-- Sidebar Controls -->
+        <aside class="sidebar">
+            
+            <!-- Step 1: Upload Panel -->
+            <div class="glass-card">
+                <h2 class="card-title">
+                    <span class="step-badge">1</span> Upload Assets
+                </h2>
+                
+                <!-- Template Dropzone -->
+                <div class="control-group">
+                    <label>Certificate Template</label>
+                    <div class="dropzone" id="template-dropzone">
+                        <i data-lucide="image"></i>
+                        <p>Drag Certificate Template</p>
+                        <span>PNG, JPG, or PDF (first page will be used)</span>
+                        <input type="file" id="template-input" accept="image/png, image/jpeg, image/jpg, .pdf" style="display: none;">
+                        <div id="template-file-badge" class="file-info-badge hidden">
+                            <i data-lucide="check-circle-2"></i> <span id="template-filename">template.png</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CSV Dropzone -->
+                <div class="control-group">
+                    <label>Recipient List (CSV)</label>
+                    <div class="dropzone" id="csv-dropzone">
+                        <i data-lucide="file-spreadsheet"></i>
+                        <p>Drag CSV Recipient List</p>
+                        <span>Must contain a header row (e.g. Name, Award)</span>
+                        <input type="file" id="csv-input" accept=".csv" style="display: none;">
+                        <div id="csv-file-badge" class="file-info-badge hidden">
+                            <i data-lucide="check-circle-2"></i> <span id="csv-filename">recipients.csv</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Demo Action -->
+                <div style="text-align: center; margin-top: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+                    <button type="button" class="btn-secondary" id="btn-load-demo" style="width: 100%; font-size: 0.85rem; padding: 0.5rem 0.75rem;">
+                        <i data-lucide="sparkles" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 0.25rem;"></i> Try Demo Template & Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Customization Panel -->
+            <div class="glass-card hidden" id="customization-panel">
+                <h2 class="card-title">
+                    <span class="step-badge">2</span> Customize Field
+                </h2>
+                
+                <!-- Layer / Field Visibility Manager -->
+                <div class="control-group">
+                    <label>Visible CSV Fields</label>
+                    <div id="layer-manager-list" class="layer-list">
+                        <!-- Populated dynamically: toggles fields on/off -->
+                    </div>
+                </div>
+
+                <!-- Active Layer selector -->
+                <div class="control-group">
+                    <label>Select Field to Edit</label>
+                    <select id="field-selector" class="custom-select">
+                        <!-- Options filled dynamically -->
+                    </select>
+                </div>
+
+                <!-- Font Styling Options Block -->
+                <div id="font-options-block">
+                    <!-- Font Family -->
+                    <div class="control-group">
+                        <label>Font Family</label>
+                        <select id="font-family" class="custom-select">
+                            <option value="'Outfit', sans-serif">Outfit (Default)</option>
+                            <option value="'Montserrat', sans-serif">Montserrat</option>
+                            <option value="'Playfair Display', serif">Playfair Display</option>
+                            <option value="'Great Vibes', cursive">Great Vibes (Calligraphy)</option>
+                            <option value="'Alex Brush', cursive">Alex Brush (Script)</option>
+                            <option value="'Cinzel', serif">Cinzel (Classic)</option>
+                            <option value="'Inter', sans-serif">Inter</option>
+                            <option value="Georgia, serif">Georgia</option>
+                            <option value="'Courier New', monospace">Courier New</option>
+                        </select>
+                    </div>
+
+                    <!-- Font Style Toolbar -->
+                    <div class="control-group">
+                        <label>Font Style</label>
+                        <div class="toolbar-row">
+                            <button type="button" class="btn-toggle" id="btn-bold" title="Bold">
+                                <i data-lucide="bold"></i> Bold
+                            </button>
+                            <button type="button" class="btn-toggle" id="btn-italic" title="Italic">
+                                <i data-lucide="italic"></i> Italic
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Color Picker -->
+                    <div class="control-group">
+                        <label>Text Color</label>
+                        <div class="color-picker-wrapper">
+                            <input type="color" id="text-color" class="color-input" value="#090a0f">
+                            <input type="text" id="text-color-hex" class="custom-input color-text-input" value="#090a0f">
+                        </div>
+                    </div>
+
+                    <!-- Font Size Slider -->
+                    <div class="control-group">
+                        <label>Font Size</label>
+                        <div class="range-slider">
+                            <input type="range" id="font-size" min="10" max="150" value="32">
+                            <span id="font-size-val">32px</span>
+                        </div>
+                    </div>
+
+                    <!-- Text Alignment -->
+                    <div class="control-group">
+                        <label>Text Alignment</label>
+                        <div class="toolbar-row">
+                            <button type="button" class="btn-toggle" id="align-left" data-align="left" title="Align Left">
+                                <i data-lucide="align-left"></i>
+                            </button>
+                            <button type="button" class="btn-toggle active" id="align-center" data-align="center" title="Align Center">
+                                <i data-lucide="align-center"></i>
+                            </button>
+                            <button type="button" class="btn-toggle" id="align-right" data-align="right" title="Align Right">
+                                <i data-lucide="align-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Text Case -->
+                    <div class="control-group">
+                        <label>Text Case</label>
+                        <select id="text-case" class="custom-select">
+                            <option value="proper">Proper Case</option>
+                            <option value="upper">All Caps (UPPERCASE)</option>
+                            <option value="lower">Small Case (lowercase)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- QR Code Options Block -->
+                <div id="qr-options-block" class="hidden">
+                    <!-- QR Size Slider -->
+                    <div class="control-group">
+                        <label>QR Code Size</label>
+                        <div class="range-slider">
+                            <input type="range" id="qr-size" min="40" max="400" value="150">
+                            <span id="qr-size-val">150px</span>
+                        </div>
+                    </div>
+                    
+                    <!-- QR Content Template -->
+                    <div class="control-group" style="margin-top: 1rem;">
+                        <label>QR Code Content Template</label>
+                        <textarea id="qr-content-template" class="custom-input" style="height: 100px; resize: vertical; font-family: monospace; font-size: 0.85rem;" placeholder="Name: {{Name}}&#10;Activity: training&#10;Date: May 27, 2026"></textarea>
+                        <p id="qr-placeholders-hint" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.3; margin-top: 0.25rem;">
+                            Available placeholders: {{Name}}, {{Email}}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Export Panel -->
+            <div class="glass-card hidden" id="export-panel">
+                <h2 class="card-title">
+                    <span class="step-badge">3</span> Generate
+                </h2>
+
+                <div class="control-group">
+                    <label>Filename Column</label>
+                    <select id="filename-selector" class="custom-select" title="Choose which CSV column value will be used as the filename for each generated certificate">
+                        <!-- Filled dynamically -->
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Output Format</label>
+                    <select id="format-selector" class="custom-select" title="Select whether to output certificates as PNG images or PDF documents">
+                        <option value="auto">Auto (Match Template)</option>
+                        <option value="png">PNG Image</option>
+                        <option value="pdf">PDF Document</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem;">
+                    <button class="btn-primary" id="btn-generate-zip">
+                        <i data-lucide="download-cloud"></i> Generate & Download ZIP
+                    </button>
+                    <button class="btn-secondary" id="btn-download-preview">
+                        <i data-lucide="download"></i> Download Current Preview
+                    </button>
+                </div>
+
+                <!-- Progress Panel -->
+                <div class="progress-panel" id="progress-panel">
+                    <div class="progress-header">
+                        <span id="progress-title">Generating...</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                    </div>
+                    <div class="progress-subtext" id="progress-subtext">Preparing rendering engine...</div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Canvas Workspace -->
+        <main class="workspace">
+            
+            <!-- Preview Control bar -->
+            <div class="preview-panel hidden" id="preview-panel">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button class="preview-nav-btn" id="btn-prev" disabled>
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <span class="preview-info" id="preview-counter">Row 0 of 0</span>
+                    <button class="preview-nav-btn" id="btn-next" disabled>
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
+                <div style="flex-grow: 1; max-width: 300px; padding: 0 1rem;">
+                    <input type="range" id="preview-slider" min="0" max="0" value="0" style="width: 100%; cursor: pointer;" disabled>
+                </div>
+                <div>
+                    <span class="preview-info" id="preview-name-label">Current: --</span>
+                </div>
+            </div>
+
+            <!-- Workspace Editor Canvas -->
+            <div class="canvas-wrapper">
+                <div class="empty-canvas-state" id="empty-workspace-state">
+                    <i data-lucide="layers"></i>
+                    <h3>Visual Certificate Workspace</h3>
+                    <p>Upload a certificate template and a CSV file to activate the designer.</p>
+                </div>
+
+                <!-- Canvas Designer Container -->
+                <div id="canvas-container" class="hidden">
+                    <img id="certificate-image-preview" src="" alt="Certificate Template">
+                    <!-- Overlays will be added here dynamically by JavaScript -->
+                </div>
+            </div>
+            
+            <div class="workspace-actions hidden" id="workspace-help-tip">
+                <span style="font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.35rem;">
+                    <i data-lucide="info" style="width: 14px; height: 14px;"></i> Click and drag fields (e.g. {{Name}}) to reposition them. Select a field to customize its styling.
+                </span>
+            </div>
+
+        </main>
+
+    </div>
+    </div>
+
+    <!-- Procurement Requirements Screen -->
+    <div id="procurement-screen" class="app-container hidden">
+        <aside class="sidebar">
+            <div class="glass-card">
+                <h2 class="card-title">
+                    <i data-lucide="clipboard-list"></i> Procurement
+                </h2>
+                <div class="control-group">
+                    <label>Procurement Type</label>
+                    <select id="procurement-type" class="custom-select">
+                        <option value="">Select type</option>
+                        <option value="honoraria-rp">Honoraria of Resource Person</option>
+                    </select>
+                </div>
+                <button class="btn-secondary" id="btn-return-to-certificates" type="button">
+                    <i data-lucide="arrow-left"></i> Back to Certificates
+                </button>
+            </div>
+        </aside>
+
+        <main class="workspace">
+            <div class="glass-card procurement-panel">
+                <div class="procurement-panel-header">
+                    <div>
+                        <p class="section-eyebrow">Requirements</p>
+                        <h2 id="procurement-requirements-title">Select a procurement type</h2>
+                    </div>
+                    <span id="procurement-requirements-count" class="requirements-count">0 documents</span>
+                </div>
+                <ol id="procurement-requirements-list" class="requirements-list">
+                    <li class="requirements-empty">Choose a procurement type to view the required documents.</li>
+                </ol>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Hidden native canvas for high-quality export -->
+    <canvas id="hidden-render-canvas" style="display: none;"></canvas>
+
+    <!-- JSZip Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- PapaParse Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- PDF.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- jsPDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- QRious Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <!-- App Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
